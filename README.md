@@ -1,0 +1,30 @@
+# J.A.R.V.I.S.
+
+A voice-driven personal AI assistant for Windows and macOS: a holographic interface, natural voice
+conversation in English and Hebrew, and permission-controlled control of your computer.
+
+## Download
+
+- **Windows 10/11:** [JARVIS-Windows-Setup.exe](https://github.com/sahar-jarvis/JARVIS/releases/download/latest/JARVIS-Windows-Setup.exe)
+- **Mac, Apple silicon (M1–M4):** [JARVIS-macOS-AppleSilicon.dmg](https://github.com/sahar-jarvis/JARVIS/releases/download/latest/JARVIS-macOS-AppleSilicon.dmg)
+- **Mac, Intel:** [JARVIS-macOS-Intel.dmg](https://github.com/sahar-jarvis/JARVIS/releases/download/latest/JARVIS-macOS-Intel.dmg)
+
+## Opening it the first time
+
+The app is not signed with a paid developer certificate, so your computer warns you once.
+
+**Windows**
+1. If the browser says the file "isn't commonly downloaded": click **⋯** → **Keep** → **Show more** → **Keep anyway**.
+2. If a blue "Windows protected your PC" box appears: click **More info** → **Run anyway**.
+
+**Mac**
+1. Drag J.A.R.V.I.S. into **Applications** and open it once (it will be blocked).
+2. Open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+
+## Setting it up
+
+J.A.R.V.I.S. needs an AI to think with. Either:
+- add your own free **Gemini** key under **API Configuration**, or
+- use **API Configuration → Local AI** to download a free model that runs on your own computer (no key).
+
+Your keys, settings and memories are stored only on your own computer.
