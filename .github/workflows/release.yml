@@ -1,0 +1,27 @@
+name: Publish release
+
+on:
+  push:
+    branches: [main]
+    paths: ['*.exe', '*.dmg', '.github/workflows/release.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Publish the installers as the "latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view latest >/dev/null 2>&1; then
+            gh release create latest --title "J.A.R.V.I.S." --latest \
+              --notes "Windows 10/11 and macOS installers. See the README for how to open them the first time."
+          fi
+          gh release upload latest JARVIS-Windows-Setup.exe JARVIS-macOS-AppleSilicon.dmg JARVIS-macOS-Intel.dmg --clobber
