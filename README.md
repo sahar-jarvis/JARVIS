@@ -5,9 +5,9 @@ conversation in English and Hebrew, and permission-controlled control of your co
 
 ## Download
 
-- **Windows 10/11:** [JARVIS-Windows-Setup.exe](https://github.com/sahar-jarvis/JARVIS/raw/main/JARVIS-Windows-Setup.exe)
-- **Mac, Apple silicon (M1–M4):** [JARVIS-macOS-AppleSilicon.dmg](https://github.com/sahar-jarvis/JARVIS/raw/main/JARVIS-macOS-AppleSilicon.dmg)
-- **Mac, Intel:** [JARVIS-macOS-Intel.dmg](https://github.com/sahar-jarvis/JARVIS/raw/main/JARVIS-macOS-Intel.dmg)
+- **Windows 10/11:** [JARVIS-Windows-Setup.exe](https://github.com/sahar-jarvis/JARVIS/releases/latest/download/JARVIS-Windows-Setup.exe)
+- **Mac, Apple silicon (M1–M4):** [JARVIS-macOS-AppleSilicon.dmg](https://github.com/sahar-jarvis/JARVIS/releases/latest/download/JARVIS-macOS-AppleSilicon.dmg)
+- **Mac, Intel:** [JARVIS-macOS-Intel.dmg](https://github.com/sahar-jarvis/JARVIS/releases/latest/download/JARVIS-macOS-Intel.dmg)
 
 ## Opening it the first time
 
