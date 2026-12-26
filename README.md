@@ -12,6 +12,8 @@ conversation in English and Hebrew, and permission-controlled control of your co
 The Windows version is newer: it can work your apps for you, point at things on your screen and show a
 live globe. The Mac version will follow.
 
+Fair warning: he is helpful, and he roasts you while he helps. Say "serious mode" if you would rather he didn't.
+
 ## Opening it the first time
 
 The app is not signed with a paid developer certificate, so your computer warns you once.
