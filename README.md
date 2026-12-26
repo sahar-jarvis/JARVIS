@@ -9,6 +9,9 @@ conversation in English and Hebrew, and permission-controlled control of your co
 - **Mac, Apple silicon (M1–M4):** [JARVIS-macOS-AppleSilicon.dmg](https://github.com/sahar-jarvis/JARVIS/releases/latest/download/JARVIS-macOS-AppleSilicon.dmg)
 - **Mac, Intel:** [JARVIS-macOS-Intel.dmg](https://github.com/sahar-jarvis/JARVIS/releases/latest/download/JARVIS-macOS-Intel.dmg)
 
+The Windows version is newer: it can work your apps for you, point at things on your screen and show a
+live globe. The Mac version will follow.
+
 ## Opening it the first time
 
 The app is not signed with a paid developer certificate, so your computer warns you once.
