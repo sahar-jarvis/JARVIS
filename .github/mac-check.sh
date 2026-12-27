@@ -1,0 +1,56 @@
+#!/bin/bash
+# Installs JARVIS from the disk image ($DMG), checks it and starts it.
+set -euo pipefail
+cd w
+mkdir -p m2 && hdiutil attach "$DMG" -nobrowse -noautoopen -readonly -mountpoint "$PWD/m2" >/dev/null
+ls m2
+ditto m2/JARVIS.app "$RUNNER_TEMP/JARVIS.app"
+hdiutil detach "$PWD/m2" -quiet || true
+APP="$RUNNER_TEMP/JARVIS.app"
+codesign --verify --deep --strict --verbose=2 "$APP"
+uname -m; sw_vers -productVersion; lipo -archs "$APP/Contents/MacOS/JARVIS" | tee archs.txt; grep -qw "$ARCH" archs.txt
+"$APP/Contents/Resources/mac/bin/jarvis-stt" --check --lang he-IL
+export JARVIS_USER_DATA_DIR="$RUNNER_TEMP/jarvis-profile"
+"$APP/Contents/MacOS/JARVIS" --remote-debugging-port=9333 > "$RUNNER_TEMP/jarvis.out" 2>&1 &
+PID=$!
+for i in $(seq 1 60); do grep -q "started on darwin" "$JARVIS_USER_DATA_DIR/logs/jarvis.log" 2>/dev/null && break; sleep 1; done
+grep "started on darwin" "$JARVIS_USER_DATA_DIR/logs/jarvis.log" || { cat "$RUNNER_TEMP/jarvis.out"; exit 1; }
+cat > look.mjs <<'JS'
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const ask = async (p, expression) => {
+  const ws = new WebSocket(p.webSocketDebuggerUrl)
+  await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no })
+  const v = await new Promise((ok) => { ws.onmessage = (m) => ok(JSON.parse(m.data).result?.result?.value); ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression } })) })
+  ws.close()
+  return v
+}
+// Reported, not required.
+const hebrew = async (p) => {
+  console.log('Hebrew button: ' + (await ask(p, "(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'עברית'); b?.click(); return b ? 'pressed' : 'not found' })()")))
+  await wait(3000)
+  console.log('after it: ' + (await ask(p, "document.documentElement.dir + ' | ' + document.body.innerText.slice(0, 300)")))
+}
+let last = 'no window'
+for (let i = 0; i < 45; i++) {
+  try {
+    const pages = (await (await fetch('http://127.0.0.1:9333/json')).json()).filter((p) => p.type === 'page')
+    for (const p of pages) {
+      const ws = new WebSocket(p.webSocketDebuggerUrl)
+      await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no })
+      const text = await new Promise((ok) => {
+        ws.onmessage = (m) => ok(JSON.parse(m.data).result?.result?.value ?? '')
+        ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: 'document.body.innerText.slice(0, 600)' } }))
+      })
+      ws.close()
+      last = text
+      if (text.trim().length > 40) { console.log('the window shows:\n' + text); await hebrew(p); process.exit(0) }
+    }
+  } catch (e) { last = String(e) }
+  await wait(1000)
+}
+console.log('nothing on screen: ' + last); process.exit(1)
+JS
+node look.mjs
+kill -0 $PID
+grep -iE "\[(error|fatal)" "$JARVIS_USER_DATA_DIR/logs/jarvis.log" | head -20 || true
+kill $PID
