@@ -14,8 +14,8 @@ permissions:
   contents: write
 
 env:
-  ASAR_SHA256: 07ad072985c1fdf2460f720eade1e494c4e2ec1d4cdc8a00c2886c68df5909f5
-  VERSION: 1.1.0
+  ASAR_SHA256: 552711d1e0a0bb4c3d451e320dab49948db76a5f2e24532fed1cbf3522b47a16
+  VERSION: 1.1.1
 
 jobs:
   mac:
@@ -41,7 +41,7 @@ jobs:
           set -euo pipefail
           mkdir -p w && cd w
           curl -fsSL --retry 3 -o old.dmg "$BASE/$DMG"
-          curl -fsSL --retry 3 -o win.exe "$BASE/JARVIS-Windows-Setup.exe"
+          curl -fsSL --retry 3 -o win.exe "https://media.githubusercontent.com/media/${{ github.repository }}/${{ github.sha }}/JARVIS-Windows-Setup.exe"
           command -v 7zz >/dev/null || brew install --quiet sevenzip
           7zz x -y win.exe -oa >/dev/null
           7zz x -y 'a/$PLUGINSDIR/app-64.7z' -ob resources/app.asar >/dev/null
@@ -69,7 +69,7 @@ jobs:
           diskutil rename "$PWD/mnt" "JARVIS $VERSION"
           rm -rf mnt/.fseventsd mnt/.Trashes
           for i in 1 2 3 4 5; do hdiutil detach "$PWD/mnt" -quiet && break; sleep 4; done
-          hdiutil convert rw.dmg -format UDZO -imagekey zlib-level=9 -o "$DMG" -quiet
+          hdiutil convert rw.dmg -format ULFO -o "$DMG" -quiet
           hdiutil verify -quiet "$DMG" && ls -la "$DMG"
       - name: Install it from the disk image and start it
         if: matrix.arch == 'x86_64'
