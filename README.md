@@ -10,7 +10,7 @@ conversation in English and Hebrew, and permission-controlled control of your co
 - **Mac, Intel:** [JARVIS-macOS-Intel.dmg](https://github.com/sahar-jarvis/JARVIS/releases/latest/download/JARVIS-macOS-Intel.dmg)
 
 The Windows version is newer. Only there, for now: the whole interface in Hebrew, a screen reader you
-switch on ("look at my screen"), a class schedule with reminders, a live globe, and working your apps for
+switch on ("look at my screen"), a class schedule with reminders, calls to your own phone, a live globe, and working your apps for
 you. The Mac version will follow.
 
 Fair warning: he is helpful, and he roasts you while he helps. Say "serious mode" if you would rather he didn't.
