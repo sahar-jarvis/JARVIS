@@ -1,0 +1,118 @@
+name: Build the Mac apps
+
+# Puts the program files of the published Windows installer into the published Mac apps
+# (same Electron version, no platform-specific files inside), signs them again,
+# starts them on a real Mac, and only then publishes them.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/mac.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PUBLISH: 'false'
+  ASAR_SHA256: 8da887214da789158c31e74fe07190279893118dd44fa3ab88d3b24832a08f89
+
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15, dmg: JARVIS-macOS-AppleSilicon.dmg, arch: arm64 }
+          - { runner: macos-15-intel, dmg: JARVIS-macOS-Intel.dmg, arch: x86_64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      DMG: ${{ matrix.dmg }}
+      ARCH: ${{ matrix.arch }}
+      BASE: https://github.com/${{ github.repository }}/releases/latest/download
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Get the published installers
+        run: |
+          set -euo pipefail
+          mkdir -p w && cd w
+          curl -fsSL --retry 3 -o old.dmg "$BASE/$DMG"
+          curl -fsSL --retry 3 -o win.exe "$BASE/JARVIS-Windows-Setup.exe"
+          command -v 7zz >/dev/null || brew install --quiet sevenzip
+          7zz x -y win.exe -oa >/dev/null
+          7zz x -y 'a/$PLUGINSDIR/app-64.7z' -ob resources/app.asar >/dev/null
+          echo "$ASAR_SHA256  b/resources/app.asar" | shasum -a 256 -c -
+      - name: Put the new program files in, and sign
+        run: |
+          set -euo pipefail
+          cd w
+          hdiutil convert old.dmg -format UDRW -o rw.dmg -quiet
+          hdiutil resize -size 900m rw.dmg
+          mkdir -p mnt && hdiutil attach rw.dmg -nobrowse -noautoopen -mountpoint "$PWD/mnt" >/dev/null
+          APP="$PWD/mnt/JARVIS.app"
+          codesign --verify --deep --strict "$APP" && echo "the old app's signature is intact"
+          cp b/resources/app.asar "$APP/Contents/Resources/app.asar"
+          HASH=$(python3 -c 'import hashlib,struct,sys; f=open(sys.argv[1],"rb"); n=struct.unpack("<4I",f.read(16))[3]; print(hashlib.sha256(f.read(n)).hexdigest())' "$APP/Contents/Resources/app.asar")
+          /usr/libexec/PlistBuddy -c "Set :ElectronAsarIntegrity:Resources/app.asar:hash $HASH" "$APP/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :ElectronAsarIntegrity:Resources/app.asar:hash" "$APP/Contents/Info.plist"
+          cp "$APP/Contents/Resources/mac/entitlements.mac.plist" ent.plist
+          # The parts inside keep their signatures; only the app itself changed.
+          codesign --force --sign - --options runtime --entitlements ent.plist "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          rm -rf mnt/.fseventsd mnt/.Trashes
+          for i in 1 2 3 4 5; do hdiutil detach "$PWD/mnt" -quiet && break; sleep 4; done
+          hdiutil convert rw.dmg -format UDZO -imagekey zlib-level=9 -o "$DMG" -quiet
+          hdiutil verify -quiet "$DMG" && ls -la "$DMG"
+      - name: Install it from the disk image and start it
+        run: |
+          set -euo pipefail
+          cd w
+          mkdir -p m2 && hdiutil attach "$DMG" -nobrowse -noautoopen -readonly -mountpoint "$PWD/m2" >/dev/null
+          ls m2
+          ditto m2/JARVIS.app "$RUNNER_TEMP/JARVIS.app"
+          hdiutil detach "$PWD/m2" -quiet || true
+          APP="$RUNNER_TEMP/JARVIS.app"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          uname -m; sw_vers -productVersion; lipo -archs "$APP/Contents/MacOS/JARVIS" | tee archs.txt; grep -qw "$ARCH" archs.txt
+          "$APP/Contents/Resources/mac/bin/jarvis-stt" --check --lang he-IL
+          export JARVIS_USER_DATA_DIR="$RUNNER_TEMP/jarvis-profile"
+          "$APP/Contents/MacOS/JARVIS" --remote-debugging-port=9333 > "$RUNNER_TEMP/jarvis.out" 2>&1 &
+          PID=$!
+          for i in $(seq 1 60); do grep -q "started on darwin" "$JARVIS_USER_DATA_DIR/logs/jarvis.log" 2>/dev/null && break; sleep 1; done
+          grep "started on darwin" "$JARVIS_USER_DATA_DIR/logs/jarvis.log" || { cat "$RUNNER_TEMP/jarvis.out"; exit 1; }
+          cat > look.mjs <<'JS'
+          const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+          let last = 'no window'
+          for (let i = 0; i < 45; i++) {
+            try {
+              const pages = (await (await fetch('http://127.0.0.1:9333/json')).json()).filter((p) => p.type === 'page')
+              for (const p of pages) {
+                const ws = new WebSocket(p.webSocketDebuggerUrl)
+                await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no })
+                const text = await new Promise((ok) => {
+                  ws.onmessage = (m) => ok(JSON.parse(m.data).result?.result?.value ?? '')
+                  ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: 'document.body.innerText.slice(0, 600)' } }))
+                })
+                ws.close()
+                last = text
+                if (text.trim().length > 40) { console.log('the window shows:\n' + text); process.exit(0) }
+              }
+            } catch (e) { last = String(e) }
+            await wait(1000)
+          }
+          console.log('nothing on screen: ' + last); process.exit(1)
+          JS
+          node look.mjs
+          kill -0 $PID
+          grep -iE "\[(error|fatal)" "$JARVIS_USER_DATA_DIR/logs/jarvis.log" | head -20 || true
+          kill $PID
+      - name: Publish
+        if: env.PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          shasum -a 256 "w/$DMG"
+          gh release upload latest "w/$DMG" --clobber
