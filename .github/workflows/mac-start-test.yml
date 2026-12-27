@@ -1,0 +1,33 @@
+name: Start the published Apple silicon app
+
+# Only downloads the published file, checks it and starts it. Publishes nothing.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/mac-start-test.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  start:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-14, macos-15, macos-26]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    env:
+      DMG: JARVIS-macOS-AppleSilicon.dmg
+      ARCH: arm64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          mkdir -p w
+          curl -fsSL --retry 3 -o "w/$DMG" "https://github.com/${{ github.repository }}/releases/latest/download/$DMG"
+          shasum -a 256 "w/$DMG"
+          bash .github/mac-check.sh
