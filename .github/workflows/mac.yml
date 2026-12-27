@@ -14,8 +14,8 @@ permissions:
   contents: write
 
 env:
-  PUBLISH: 'true'
-  ASAR_SHA256: 8da887214da789158c31e74fe07190279893118dd44fa3ab88d3b24832a08f89
+  ASAR_SHA256: 07ad072985c1fdf2460f720eade1e494c4e2ec1d4cdc8a00c2886c68df5909f5
+  VERSION: 1.1.0
 
 jobs:
   mac:
@@ -59,10 +59,14 @@ jobs:
           HASH=$(python3 -c 'import hashlib,struct,sys; f=open(sys.argv[1],"rb"); n=struct.unpack("<4I",f.read(16))[3]; print(hashlib.sha256(f.read(n)).hexdigest())' "$APP/Contents/Resources/app.asar")
           /usr/libexec/PlistBuddy -c "Set :ElectronAsarIntegrity:Resources/app.asar:hash $HASH" "$APP/Contents/Info.plist"
           /usr/libexec/PlistBuddy -c "Print :ElectronAsarIntegrity:Resources/app.asar:hash" "$APP/Contents/Info.plist"
+          # A version, a date and a disk name of its own, so it cannot be mixed up with an older one.
+          for k in CFBundleShortVersionString CFBundleVersion; do /usr/libexec/PlistBuddy -c "Set :$k $VERSION" "$APP/Contents/Info.plist"; done
           cp "$APP/Contents/Resources/mac/entitlements.mac.plist" ent.plist
           # The parts inside keep their signatures; only the app itself changed.
           codesign --force --sign - --options runtime --entitlements ent.plist "$APP"
           codesign --verify --deep --strict --verbose=2 "$APP"
+          touch "$APP"
+          diskutil rename "$PWD/mnt" "JARVIS $VERSION"
           rm -rf mnt/.fseventsd mnt/.Trashes
           for i in 1 2 3 4 5; do hdiutil detach "$PWD/mnt" -quiet && break; sleep 4; done
           hdiutil convert rw.dmg -format UDZO -imagekey zlib-level=9 -o "$DMG" -quiet
@@ -70,17 +74,30 @@ jobs:
       - name: Install it from the disk image and start it
         if: matrix.arch == 'x86_64'
         run: bash .github/mac-check.sh
-      - name: Publish
-        if: env.PUBLISH == 'true'
-        env:
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.dmg }}
+          path: w/${{ matrix.dmg }}
+          retention-days: 1
+          compression-level: 0
+
+  # Both together, and only when both were made and the Intel one started.
+  publish:
+    needs: mac
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          shasum -a 256 "w/$DMG"
-          gh release upload latest "w/$DMG" --clobber
+          sha256sum *.dmg
+          for i in 1 2 3 4 5; do gh release upload latest *.dmg --clobber && exit 0; sleep 10; done; exit 1
 
   check-apple-silicon:
-    needs: mac
+    needs: publish
     runs-on: macos-15
     timeout-minutes: 30
     env:

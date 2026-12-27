@@ -8,6 +8,7 @@ ditto m2/JARVIS.app "$RUNNER_TEMP/JARVIS.app"
 hdiutil detach "$PWD/m2" -quiet || true
 APP="$RUNNER_TEMP/JARVIS.app"
 codesign --verify --deep --strict --verbose=2 "$APP"
+/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist"
 uname -m; sw_vers -productVersion; lipo -archs "$APP/Contents/MacOS/JARVIS" | tee archs.txt; grep -qw "$ARCH" archs.txt
 "$APP/Contents/Resources/mac/bin/jarvis-stt" --check --lang he-IL
 export JARVIS_USER_DATA_DIR="$RUNNER_TEMP/jarvis-profile"
@@ -54,3 +55,21 @@ node look.mjs
 kill -0 $PID
 grep -iE "\[(error|fatal)" "$JARVIS_USER_DATA_DIR/logs/jarvis.log" | head -20 || true
 kill $PID
+
+# Again on a Mac set to Hebrew: the window buttons are on the right and must not cover ours. Reported, not required.
+sleep 3
+defaults write com.jarvis.assistant AppleLanguages '("he-IL")'
+export JARVIS_USER_DATA_DIR="$RUNNER_TEMP/jarvis-profile-he"
+"$APP/Contents/MacOS/JARVIS" --remote-debugging-port=9334 > "$RUNNER_TEMP/jarvis2.out" 2>&1 &
+PID=$!
+sleep 25
+cat > bar.mjs <<'JS'
+const p = (await (await fetch('http://127.0.0.1:9334/json')).json()).find((x) => x.type === 'page')
+const ws = new WebSocket(p.webSocketDebuggerUrl)
+await new Promise((ok) => (ws.onopen = ok))
+ws.onmessage = (m) => { console.log('top bar: ' + JSON.parse(m.data).result?.result?.value); process.exit(0) }
+ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: `(() => { const b = document.querySelector('.topbar'); const r = [...b.querySelectorAll('button')].map((x) => x.getBoundingClientRect()); return b.className + ' | window ' + innerWidth + ' | buttons ' + Math.round(Math.min(...r.map((x) => x.left))) + '-' + Math.round(Math.max(...r.map((x) => x.right))) })()` } }))
+JS
+node bar.mjs || true
+if screencapture -x shot.png; then sips -s format jpeg -s formatOptions 45 -Z 1100 shot.png --out shot.jpg >/dev/null; echo "PICTURE $(base64 < shot.jpg | tr -d '\n')"; fi
+kill $PID || true
