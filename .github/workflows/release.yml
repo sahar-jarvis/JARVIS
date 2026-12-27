@@ -3,7 +3,7 @@ name: Publish release
 on:
   push:
     branches: [main]
-    paths: ['*.exe', '*.dmg', '.github/workflows/release.yml']
+    paths: ['*.exe', '.github/workflows/release.yml']
   workflow_dispatch:
 
 permissions:
@@ -24,4 +24,5 @@ jobs:
             gh release create latest --title "J.A.R.V.I.S." --latest \
               --notes "Windows 10/11 and macOS installers. See the README for how to open them the first time."
           fi
-          gh release upload latest JARVIS-Windows-Setup.exe JARVIS-macOS-AppleSilicon.dmg JARVIS-macOS-Intel.dmg --clobber
+          # The Mac apps are published by mac.yml; the .dmg files kept here are the older ones.
+          gh release upload latest JARVIS-Windows-Setup.exe --clobber

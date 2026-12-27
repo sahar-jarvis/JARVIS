@@ -13,7 +13,7 @@ permissions:
   contents: write
 
 env:
-  PUBLISH: 'false'
+  PUBLISH: 'true'
   ASAR_SHA256: 8da887214da789158c31e74fe07190279893118dd44fa3ab88d3b24832a08f89
 
 jobs:
@@ -84,6 +84,19 @@ jobs:
           grep "started on darwin" "$JARVIS_USER_DATA_DIR/logs/jarvis.log" || { cat "$RUNNER_TEMP/jarvis.out"; exit 1; }
           cat > look.mjs <<'JS'
           const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+          const ask = async (p, expression) => {
+            const ws = new WebSocket(p.webSocketDebuggerUrl)
+            await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no })
+            const v = await new Promise((ok) => { ws.onmessage = (m) => ok(JSON.parse(m.data).result?.result?.value); ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression } })) })
+            ws.close()
+            return v
+          }
+          // Reported, not required.
+          const hebrew = async (p) => {
+            console.log('Hebrew button: ' + (await ask(p, "(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'עברית'); b?.click(); return b ? 'pressed' : 'not found' })()")))
+            await wait(3000)
+            console.log('after it: ' + (await ask(p, "document.documentElement.dir + ' | ' + document.body.innerText.slice(0, 300)")))
+          }
           let last = 'no window'
           for (let i = 0; i < 45; i++) {
             try {
@@ -97,7 +110,7 @@ jobs:
                 })
                 ws.close()
                 last = text
-                if (text.trim().length > 40) { console.log('the window shows:\n' + text); process.exit(0) }
+                if (text.trim().length > 40) { console.log('the window shows:\n' + text); await hebrew(p); process.exit(0) }
               }
             } catch (e) { last = String(e) }
             await wait(1000)

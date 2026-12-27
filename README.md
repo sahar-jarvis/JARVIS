@@ -9,9 +9,9 @@ conversation in English and Hebrew, and permission-controlled control of your co
 - **Mac, Apple silicon (M1–M4):** [JARVIS-macOS-AppleSilicon.dmg](https://github.com/sahar-jarvis/JARVIS/releases/latest/download/JARVIS-macOS-AppleSilicon.dmg)
 - **Mac, Intel:** [JARVIS-macOS-Intel.dmg](https://github.com/sahar-jarvis/JARVIS/releases/latest/download/JARVIS-macOS-Intel.dmg)
 
-The Windows version is newer. Only there, for now: the whole interface in Hebrew, a screen reader you
-switch on ("look at my screen"), a class schedule with reminders, calls to your own phone, a live globe, and working your apps for
-you. The Mac version will follow.
+Both have the whole interface in Hebrew or English, a screen reader you switch on ("look at my screen"),
+a class schedule with reminders, calls to your own phone, a live globe, and working your apps for you.
+The Mac version is newer to these and has been tried less.
 
 Fair warning: he is helpful, and he roasts you while he helps. Say "serious mode" if you would rather he didn't.
 
@@ -26,6 +26,7 @@ The app is not signed with a paid developer certificate, so your computer warns 
 **Mac**
 1. Drag J.A.R.V.I.S. into **Applications** and open it once (it will be blocked).
 2. Open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+3. If your Mac asks to use the keychain, choose **Always Allow**: your keys are kept there.
 
 ## Setting it up
 
