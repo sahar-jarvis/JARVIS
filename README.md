@@ -11,7 +11,7 @@ conversation in English and Hebrew, and permission-controlled control of your co
 
 Both have the whole interface in Hebrew or English, a screen reader you switch on ("look at my screen"),
 a class schedule with reminders, calls to your own phone, a live globe, and working your apps for you.
-New in 1.4: an animated intro with music, a live wallpaper (Mac), grabbing things with your hand in front of
+New in 1.4: a cinematic start-up with music when you log in, a live wallpaper (Mac), grabbing things with your hand in front of
 the camera, and a phone page with the orb that opens apps, calls and gives directions on the phone itself.
 The Mac version is newer to these and has been tried less.
 

@@ -14,8 +14,8 @@ permissions:
   contents: write
 
 env:
-  ASAR_SHA256: db692098c7c5baab1e0751ec683ecb094f90ed1d62dd5288dde2909942b8eb8b
-  VERSION: 1.4.1
+  ASAR_SHA256: 4b7305f3cf7749f999b5f1eda1b28b05ea820163d78e37b375bac9acaf81f0ee
+  VERSION: 1.4.2
 
 jobs:
   mac:
