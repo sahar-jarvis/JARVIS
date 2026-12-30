@@ -14,8 +14,25 @@ uname -m; sw_vers -productVersion; lipo -archs "$APP/Contents/MacOS/JARVIS" | te
 export JARVIS_USER_DATA_DIR="$RUNNER_TEMP/jarvis-profile"
 "$APP/Contents/MacOS/JARVIS" --remote-debugging-port=9333 > "$RUNNER_TEMP/jarvis.out" 2>&1 &
 PID=$!
-for i in $(seq 1 60); do grep -q "started on darwin" "$JARVIS_USER_DATA_DIR/logs/jarvis.log" 2>/dev/null && break; sleep 1; done
-grep "started on darwin" "$JARVIS_USER_DATA_DIR/logs/jarvis.log" || { cat "$RUNNER_TEMP/jarvis.out"; exit 1; }
+started() { for i in $(seq 1 "$2"); do grep -q "started on darwin" "$1/logs/jarvis.log" 2>/dev/null && { echo "$3 started after $i s"; return 0; }; sleep 1; done; echo "$3 did not start in $2 s"; return 1; }
+# It did not start: what it is waiting for, whether it starts later, and whether the version before does on this Mac.
+why() {
+  set +e
+  cat "$RUNNER_TEMP/jarvis.out"; uptime; ps -axo pid,stat,time,comm | grep -i "jarvis\|syspolicy\|XProtect\|amfid" | grep -v grep
+  sample $PID 2 -mayDie 2>/dev/null | sed -n '/Call graph/,/Total number/p' | cut -c1-170 | head -70
+  ls -laR "$JARVIS_USER_DATA_DIR" | head -30
+  /usr/bin/log show --last 2m --style compact --predicate 'process == "syspolicyd" OR process == "amfid" OR process == "securityd"' 2>/dev/null | grep -i jarvis | cut -c1-220 | tail -15
+  started "$JARVIS_USER_DATA_DIR" 60 "the new version, waited longer,"
+  kill -9 $PID; sleep 2
+  JARVIS_USER_DATA_DIR="$RUNNER_TEMP/p2" "$APP/Contents/MacOS/JARVIS" >/dev/null 2>&1 & PID=$!
+  started "$RUNNER_TEMP/p2" 60 "the new version, opened again,"; kill -9 $PID
+  mkdir -p m0 && hdiutil attach old.dmg -nobrowse -noautoopen -readonly -mountpoint "$PWD/m0" >/dev/null && ditto m0/JARVIS.app "$RUNNER_TEMP/old/JARVIS.app"
+  JARVIS_USER_DATA_DIR="$RUNNER_TEMP/p0" "$RUNNER_TEMP/old/JARVIS.app/Contents/MacOS/JARVIS" >/dev/null 2>&1 & PID=$!
+  started "$RUNNER_TEMP/p0" 60 "the version before"; kill -9 $PID
+  exit 1
+}
+started "$JARVIS_USER_DATA_DIR" 60 "JARVIS" || why
+grep "started on darwin" "$JARVIS_USER_DATA_DIR/logs/jarvis.log"
 test -f "$APP/Contents/Resources/mobile/phone.js"
 picture() { if screencapture -x shot.png; then sips -s format jpeg -s formatOptions 45 -Z 1100 shot.png --out shot.jpg >/dev/null; echo "PICTURE $1 $(base64 < shot.jpg | tr -d '\n')"; fi; }
 sleep 6; picture intro || true
