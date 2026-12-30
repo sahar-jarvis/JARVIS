@@ -14,8 +14,8 @@ permissions:
   contents: write
 
 env:
-  ASAR_SHA256: 552711d1e0a0bb4c3d451e320dab49948db76a5f2e24532fed1cbf3522b47a16
-  VERSION: 1.1.1
+  ASAR_SHA256: eb6b04bf016689c7c492de66d1e6d312cfce7a58d20d4f29df238c850a2c2c15
+  VERSION: 1.4.0
 
 jobs:
   mac:
@@ -44,7 +44,7 @@ jobs:
           curl -fsSL --retry 3 -o win.exe "https://media.githubusercontent.com/media/${{ github.repository }}/${{ github.sha }}/JARVIS-Windows-Setup.exe"
           command -v 7zz >/dev/null || brew install --quiet sevenzip
           7zz x -y win.exe -oa >/dev/null
-          7zz x -y 'a/$PLUGINSDIR/app-64.7z' -ob resources/app.asar >/dev/null
+          7zz x -y 'a/$PLUGINSDIR/app-64.7z' -ob resources/app.asar resources/mobile >/dev/null
           echo "$ASAR_SHA256  b/resources/app.asar" | shasum -a 256 -c -
       - name: Put the new program files in, and sign
         run: |
@@ -56,6 +56,9 @@ jobs:
           APP="$PWD/mnt/JARVIS.app"
           codesign --verify --deep --strict "$APP" && echo "the old app's signature is intact"
           cp b/resources/app.asar "$APP/Contents/Resources/app.asar"
+          # The phone page lies next to it as plain files.
+          test -f b/resources/mobile/phone.js
+          rm -rf "$APP/Contents/Resources/mobile" && cp -R b/resources/mobile "$APP/Contents/Resources/mobile"
           HASH=$(python3 -c 'import hashlib,struct,sys; f=open(sys.argv[1],"rb"); n=struct.unpack("<4I",f.read(16))[3]; print(hashlib.sha256(f.read(n)).hexdigest())' "$APP/Contents/Resources/app.asar")
           /usr/libexec/PlistBuddy -c "Set :ElectronAsarIntegrity:Resources/app.asar:hash $HASH" "$APP/Contents/Info.plist"
           /usr/libexec/PlistBuddy -c "Print :ElectronAsarIntegrity:Resources/app.asar:hash" "$APP/Contents/Info.plist"

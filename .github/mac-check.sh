@@ -16,6 +16,9 @@ export JARVIS_USER_DATA_DIR="$RUNNER_TEMP/jarvis-profile"
 PID=$!
 for i in $(seq 1 60); do grep -q "started on darwin" "$JARVIS_USER_DATA_DIR/logs/jarvis.log" 2>/dev/null && break; sleep 1; done
 grep "started on darwin" "$JARVIS_USER_DATA_DIR/logs/jarvis.log" || { cat "$RUNNER_TEMP/jarvis.out"; exit 1; }
+test -f "$APP/Contents/Resources/mobile/phone.js"
+picture() { if screencapture -x shot.png; then sips -s format jpeg -s formatOptions 45 -Z 1100 shot.png --out shot.jpg >/dev/null; echo "PICTURE $1 $(base64 < shot.jpg | tr -d '\n')"; fi; }
+sleep 6; picture intro || true
 cat > look.mjs <<'JS'
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const ask = async (p, expression) => {
@@ -44,6 +47,8 @@ for (let i = 0; i < 45; i++) {
       })
       ws.close()
       last = text
+      // A key skips the intro.
+      if (await ask(p, "(() => { const b = !!document.querySelector('.boot'); if (b) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return b })()")) { await wait(1000); continue }
       if (text.trim().length > 40) { console.log('the window shows:\n' + text); await hebrew(p); process.exit(0) }
     }
   } catch (e) { last = String(e) }
@@ -52,6 +57,24 @@ for (let i = 0; i < 45; i++) {
 console.log('nothing on screen: ' + last); process.exit(1)
 JS
 node look.mjs
+kill -0 $PID
+
+# The live wallpaper: behind the desktop icons and above the Mac's own picture. Reported, not required.
+cat > wall.mjs <<'JS'
+const list = async () => (await (await fetch('http://127.0.0.1:9333/json')).json()).filter((p) => p.type === 'page')
+const p = (await list()).find((x) => !x.url.includes('wallpaper'))
+const ws = new WebSocket(p.webSocketDebuggerUrl)
+await new Promise((ok) => (ws.onopen = ok))
+ws.onmessage = async (m) => {
+  console.log('wallpaper switched on: ' + JSON.stringify(JSON.parse(m.data).result?.result?.value))
+  await new Promise((r) => setTimeout(r, 6000))
+  console.log('windows: ' + (await list()).map((x) => x.url.split('/').pop()).join(', '))
+  process.exit(0)
+}
+ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { awaitPromise: true, returnByValue: true, expression: "window.jarvis.settings.update({ ui: { liveWallpaper: true } }).then(() => window.jarvis.app.minimize()).then(() => 'yes', (e) => String(e))" } }))
+JS
+node wall.mjs || true
+picture wallpaper || true
 kill -0 $PID
 grep -iE "\[(error|fatal)" "$JARVIS_USER_DATA_DIR/logs/jarvis.log" | head -20 || true
 kill $PID
@@ -71,5 +94,5 @@ ws.onmessage = (m) => { console.log('top bar: ' + JSON.parse(m.data).result?.res
 ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: `(() => { const b = document.querySelector('.topbar'); const r = [...b.querySelectorAll('button')].map((x) => x.getBoundingClientRect()); return b.className + ' | window ' + innerWidth + ' | buttons ' + Math.round(Math.min(...r.map((x) => x.left))) + '-' + Math.round(Math.max(...r.map((x) => x.right))) })()` } }))
 JS
 node bar.mjs || true
-if screencapture -x shot.png; then sips -s format jpeg -s formatOptions 45 -Z 1100 shot.png --out shot.jpg >/dev/null; echo "PICTURE $(base64 < shot.jpg | tr -d '\n')"; fi
+picture hebrew || true
 kill $PID || true
