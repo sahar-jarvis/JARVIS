@@ -14,8 +14,8 @@ permissions:
   contents: write
 
 env:
-  ASAR_SHA256: 822737af831352b962c44ff820112bb6d5b250cb66cc1a81cc55cb00c559ba62
-  VERSION: 1.4.2
+  ASAR_SHA256: 2be730c9d1bef6914e67de5b8581985238b3ea3844f81fd7567016e1dabaf1f6
+  VERSION: 1.4.3
 
 jobs:
   mac:
@@ -77,6 +77,9 @@ jobs:
       - name: Install it from the disk image and start it
         if: matrix.arch == 'x86_64'
         run: bash .github/mac-check.sh
+      - name: Pictures of the intro and what it ends on
+        if: matrix.arch == 'x86_64'
+        run: bash .github/intro-check.sh
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.dmg }}
