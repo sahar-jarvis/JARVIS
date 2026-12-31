@@ -1,4 +1,4 @@
-name: Start the published Apple silicon app
+name: Start the published Mac app
 
 # Only downloads the published file, checks it and starts it. Publishes nothing.
 on:
@@ -15,12 +15,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-14, macos-15, macos-26]
+        runner: [macos-15-intel, macos-15, macos-26]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     env:
-      DMG: JARVIS-macOS-AppleSilicon.dmg
-      ARCH: arm64
+      DMG: ${{ matrix.runner == 'macos-15-intel' && 'JARVIS-macOS-Intel.dmg' || 'JARVIS-macOS-AppleSilicon.dmg' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,4 +29,4 @@ jobs:
           mkdir -p w
           curl -fsSL --retry 3 -o "w/$DMG" "https://github.com/${{ github.repository }}/releases/latest/download/$DMG"
           shasum -a 256 "w/$DMG"
-          bash .github/mac-check.sh
+          bash .github/intro-check.sh
