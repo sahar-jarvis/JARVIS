@@ -11,7 +11,7 @@ const p = (await (await fetch('http://127.0.0.1:9333/json')).json()).find((x) =>
 const ws = new WebSocket(p.webSocketDebuggerUrl)
 await new Promise((ok) => (ws.onopen = ok))
 ws.onmessage = (m) => { console.log(process.argv[2] + ': ' + JSON.parse(m.data).result?.result?.value); process.exit(0) }
-ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: "'reduce motion ' + matchMedia('(prefers-reduced-motion: reduce)').matches + ' | intro on screen ' + !!document.querySelector('.boot canvas')" } }))
+ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: "'reduce motion ' + matchMedia('(prefers-reduced-motion: reduce)').matches + ' | intro on screen ' + !!document.querySelector('.boot canvas') + ' | part ' + document.querySelector('.boot')?.dataset.part + ' | music ' + document.querySelector('.intro-canvas')?.dataset.music + ' | see my screen button ' + !!document.querySelector('.g-actions .lucide-scan-eye')" } }))
 JS
 export JARVIS_USER_DATA_DIR="$RUNNER_TEMP/a"
 "$B" --remote-debugging-port=9333 >/dev/null 2>&1 & PID=$!
@@ -26,7 +26,8 @@ node ask.mjs "motion allowed"
 T=$(date +%s)
 for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
   screencapture -x s.png && sips -s format jpeg -s formatOptions 45 -Z 800 s.png --out s.jpg >/dev/null && echo "PICTURE i$n-$(( $(date +%s) - T ))s $(base64 < s.jpg | tr -d '\n')"
-  sleep 2
+  node ask.mjs "picture $n"
+  sleep 1.5
 done
 node ask.mjs "after the pictures"
 kill $PID
