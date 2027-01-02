@@ -16,6 +16,8 @@ the camera, and a phone page with the orb that opens apps, calls and gives direc
 New in 1.5: the **Holo Desk** (see yourself on screen and move floating panels and menus with both hands), **My Day** (classes, calendar and
 tasks on one board, read out to you), a reminder every morning with the day's classes, the camera over the whole screen ("look at my desk"),
 and a real conversation when he calls your phone.
+New in 1.6: **Discord**. Make him a bot of your own, write to him privately from anywhere, let friends chat with him on your server (there he can
+only chat), and see what he is doing under his name.
 The Mac version is newer to these and has been tried less.
 
 Fair warning: he is helpful, and he roasts you while he helps. Say "serious mode" if you would rather he didn't.
