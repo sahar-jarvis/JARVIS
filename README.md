@@ -13,6 +13,9 @@ Both have the whole interface in Hebrew or English, a screen reader you switch o
 a class schedule with reminders, calls to your own phone, a live globe, and working your apps for you.
 New in 1.4: a cinematic start-up with music when you log in, a live wallpaper (Mac), grabbing things with your hand in front of
 the camera, and a phone page with the orb that opens apps, calls and gives directions on the phone itself.
+New in 1.5: the **Holo Desk** (see yourself on screen and move floating panels and menus with both hands), **My Day** (classes, calendar and
+tasks on one board, read out to you), a reminder every morning with the day's classes, the camera over the whole screen ("look at my desk"),
+and a real conversation when he calls your phone.
 The Mac version is newer to these and has been tried less.
 
 Fair warning: he is helpful, and he roasts you while he helps. Say "serious mode" if you would rather he didn't.
